@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1,
+        "filename": "roi_01.jpg",
+        "x": 221,
+        "y": 1160,
+        "width": 582,
+        "height": 462
+    },
+    {
+        "id": 2,
+        "filename": "roi_02.jpg",
+        "x": 1150,
+        "y": 1227,
+        "width": 574,
+        "height": 417
+    },
+    {
+        "id": 3,
+        "filename": "roi_03.jpg",
+        "x": 532,
+        "y": 106,
+        "width": 572,
+        "height": 387
+    }
+]
