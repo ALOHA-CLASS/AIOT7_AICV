@@ -1,0 +1,8 @@
+mediapipe==0.10.21
+numpy<2
+opencv-python
+opencv-contrib-python<4.12
+Pillow
+qrcode[pil]
+python-barcode[images]
+pyzbar
