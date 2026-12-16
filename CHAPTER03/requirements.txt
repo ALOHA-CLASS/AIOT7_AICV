@@ -1,8 +1,9 @@
-mediapipe==0.10.21
+mediapipe==0.10.30
 numpy<2
 opencv-python
 opencv-contrib-python<4.12
 Pillow
+moderngl>=5.10,<6
 qrcode[pil]
 python-barcode[images]
 pyzbar
