@@ -11,14 +11,19 @@ fps = 0.0
 
 try:
     while True:
+        # 한 프레임 읽기
         ret, frame = cap.read()
         if not ret:
             break
 
+        # 현재 시간 계산
         now = time.perf_counter()
+        # 경과 시간 계산을 위해 이전 시간과 현재 시간의 차이를 구합니다.
         elapsed = now - previous_time
 
+        # FPS 계산을 위해 경과 시간을 사용합니다.
         if elapsed > 0:
+            # FPS를 계산합니다.
             fps = 1.0 / elapsed
 
         previous_time = now
