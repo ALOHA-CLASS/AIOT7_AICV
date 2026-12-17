@@ -55,6 +55,8 @@ try:
                 weight = np.exp(-(distance ** 2) / (2 * radius ** 2))
 
                 amount = float(np.clip(FACE_AMOUNT, -0.30, 0.30))
+                
+                # x 좌표에 가중치와 amount를 곱해 얼굴 폭을 조정합니다.
                 map_x = map_x + dx * amount * weight
 
                 output = cv2.remap(

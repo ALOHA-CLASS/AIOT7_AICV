@@ -14,6 +14,8 @@ with create_face_landmarker() as face_landmarker:
 
     while True:
         # 웹캠 프레임을 읽습니다.
+        # - ret : 프레임을 성공적으로 읽었는지 여부를 나타내는 값입니다.
+        # - frame : 웹캠에서 읽은 영상 프레임입니다.
         ret, frame = cap.read()
 
         if not ret:

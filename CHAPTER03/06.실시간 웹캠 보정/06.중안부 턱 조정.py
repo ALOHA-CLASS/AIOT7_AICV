@@ -3,13 +3,16 @@ import numpy as np
 from mediapipe_tasks_helper import create_face_landmarker
 
 # 중안부 조절값
-MIDFACE_X = 0.10
-MIDFACE_Y = 0.05
+# - 조절 범위 : -0.25 ~ 0.25
+MIDFACE_X = 0.15
+MIDFACE_Y = 0.10
 
 # 턱 조절값
+# - 조절 범위 : -0.25 ~ 0.25
 JAW_X = 0.15
-JAW_Y = 0.05
+JAW_Y = 0.25
 
+# 얼굴윤곽 랜드마크 인덱스
 FACE_OVAL = [
     10, 338, 297, 332, 284, 251, 389, 356, 454,
     323, 361, 288, 397, 365, 379, 378, 400, 377,
@@ -17,7 +20,9 @@ FACE_OVAL = [
     93, 234, 127, 162, 21, 54, 103, 67, 109
 ]
 
-
+"""
+중안부와 턱 주변을 가우시안 가중치로 부드럽게 변형하는 함수입니다.
+"""
 def warp_local_region(
     image,
     center_x,
@@ -29,25 +34,34 @@ def warp_local_region(
 ):
     height, width = image.shape[:2]
 
+    # 모든 출력 픽셀에 대해 원본에서 가져올 좌표를 계산합니다.
+    # x 좌표는 0부터 width - 1까지, y 좌표는 0부터 height - 1까지 생성합니다.
     map_x, map_y = np.meshgrid(
         np.arange(width, dtype=np.float32),
         np.arange(height, dtype=np.float32)
     )
 
+    # 각 픽셀과 변형 중심 사이의 x, y 방향 거리를 계산합니다.
     dx = map_x - center_x
     dy = map_y - center_y
 
+    # 반지름이 1보다 작아지지 않도록 보정합니다.
+    # 반지름이 너무 작으면 가중치 계산에서 0으로 나누는 문제가 발생할 수 있습니다.
     radius_x = max(float(radius_x), 1.0)
     radius_y = max(float(radius_y), 1.0)
 
+    # 가우시안 가중치 맵을 생성합니다.
+    # 변형 중심에 가까울수록 가중치가 크고, 멀어질수록 작아집니다.
     weight = np.exp(
         -(dx ** 2) / (2 * radius_x ** 2)
         -(dy ** 2) / (2 * radius_y ** 2)
     )
 
+    # 조절값을 -0.25 ~ 0.25 범위로 제한합니다.
     amount_x = float(np.clip(amount_x, -0.25, 0.25))
     amount_y = float(np.clip(amount_y, -0.25, 0.25))
 
+    # x, y 좌표에 가중치와 조절값을 곱해 중안부와 턱 주변을 조정합니다.
     map_x += dx * amount_x * weight
     map_y += dy * amount_y * weight
 

@@ -4,23 +4,24 @@ import mediapipe as mp
 from mediapipe_tasks_helper import create_face_landmarker
 import numpy as np
 
+# 얼굴 윤곽 랜드마크 인덱스
 FACE_OVAL = [
     10, 338, 297, 332, 284, 251, 389, 356, 454,
     323, 361, 288, 397, 365, 379, 378, 400, 377,
     152, 148, 176, 149, 150, 136, 172, 58, 132,
     93, 234, 127, 162, 21, 54, 103, 67, 109
 ]
-
+# 왼쪽 눈 랜드마크 인덱스
 LEFT_EYE = [
     33, 7, 163, 144, 145, 153, 154, 155,
     133, 173, 157, 158, 159, 160, 161, 246
 ]
-
+# 오른쪽 눈 랜드마크 인덱스
 RIGHT_EYE = [
     362, 382, 381, 380, 374, 373, 390, 249,
     263, 466, 388, 387, 386, 385, 384, 398
 ]
-
+# 입술 랜드마크 인덱스
 LIPS = [
     61, 146, 91, 181, 84, 17, 314, 405,
     321, 375, 291, 308, 324, 318, 402,
@@ -53,26 +54,34 @@ def make_skin_mask(frame, face):
         face, FACE_OVAL, width, height
     )
 
+    # 얼굴 윤곽을 흰색으로 채워 얼굴 영역 마스크를 생성합니다.
     cv2.fillPoly(
         face_mask, [face_points], 255
     )
 
+    # YCrCb 색 공간으로 변환해 피부색 범위를 기준으로 색상 마스크를 생성합니다.
     ycrcb = cv2.cvtColor(
         frame, cv2.COLOR_BGR2YCrCb
     )
 
+    # 피부색 범위의 하한과 상한을 지정합니다.
     lower_skin = np.array(
         [0, 133, 77], dtype=np.uint8
     )
 
+    # 피부색 범위의 상한을 지정합니다.
     upper_skin = np.array(
         [255, 173, 127], dtype=np.uint8
     )
 
+    # 지정한 피부색 범위에 해당하는 픽셀을 흰색으로 표시합니다.
     color_mask = cv2.inRange(
         ycrcb, lower_skin, upper_skin
     )
 
+    # 얼굴 영역 마스크와 피부색 마스크의 교집합을 구해 피부 영역만 남깁니다.
+    # bitwise_and(이미지1, 이미지2)
+    # 두 마스크에서 모두 흰색인 픽셀만 흰색으로 남깁니다.
     skin_mask = cv2.bitwise_and(
         face_mask, color_mask
     )
@@ -88,23 +97,29 @@ def make_skin_mask(frame, face):
             face, indices, width, height
         )
 
+        # convexHull(점 좌표 배열)
+        # 눈과 입술 랜드마크를 감싸는 볼록 껍질을 구합니다.
         hull = cv2.convexHull(points)
 
+        # 눈과 입술의 볼록 껍질을 흰색으로 채워 제외 마스크에 추가합니다.
         cv2.fillConvexPoly(
             exclude_mask, hull, 255
         )
 
     kernel = np.ones((9, 9), np.uint8)
 
+    # 눈과 입술 제외 영역을 팽창시켜 마스크 경계를 넓힙니다.
     exclude_mask = cv2.dilate(
         exclude_mask, kernel, iterations=1
     )
 
+    # 눈과 입술 제외 마스크를 반전해 제외 영역을 검은색으로 만듭니다.
     skin_mask = cv2.bitwise_and(
         skin_mask,
         cv2.bitwise_not(exclude_mask)
     )
 
+    # 마스크 경계를 부드럽게 만들어 스무딩 적용 시 경계가 자연스럽게 이어지도록 합니다.
     return cv2.GaussianBlur(
         skin_mask, (11, 11), 0
     )
@@ -163,8 +178,10 @@ try:
                 print("웹캠 프레임을 읽지 못했습니다.")
                 break
 
+            # 좌우를 반전해 거울처럼 보이도록 표시합니다.
             frame = cv2.flip(frame, 1)
 
+            # 원본 프레임을 복사해 보정 결과를 저장할 이미지를 준비합니다.
             original = frame.copy()
             output = frame.copy()
 
@@ -200,14 +217,17 @@ try:
                 # --------------------------------
                 # 9. 피부 스무딩
                 # --------------------------------
+                # 양방향 필터로 피부를 부드럽게 스무딩합니다.
                 smooth = cv2.bilateralFilter(
                     frame, 15, 80, 80
                 )
 
+                # 가우시안 블러로 원본 프레임의 저주파 성분을 구합니다.
                 base = cv2.GaussianBlur(
                     frame, (0, 0), 5
                 )
 
+                # 원본 프레임에서 저주파 성분을 빼 디테일 성분을 구합니다.
                 detail = (
                     frame.astype(np.float32)
                     - base.astype(np.float32)
@@ -219,11 +239,13 @@ try:
                     0.45 - strength * 0.3
                 )
 
+                # 스무딩 결과에 디테일 성분을 더해 질감을 복원합니다.
                 detailed_smooth = (
                     smooth.astype(np.float32)
                     + detail * detail_ratio
                 )
 
+                # 픽셀 값을 0~255 범위로 제한하고 uint8 형식으로 변환합니다.
                 detailed_smooth = np.clip(
                     detailed_smooth, 0, 255
                 ).astype(np.uint8)

@@ -2,9 +2,9 @@ import cv2
 import numpy as np
 
 # 이 값들을 바꾸어 결과 차이를 확인하세요.
-BRIGHTNESS = 15       # -50 ~ 50
+BRIGHTNESS = 30       # -50 ~ 50
 SATURATION = 1.15     # 0.0 ~ 2.0
-WARMTH = 8             # -30 ~ 30
+WARMTH = -15             # -30 ~ 30
 
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 

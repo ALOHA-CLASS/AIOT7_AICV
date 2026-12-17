@@ -462,6 +462,7 @@ def apply_makeup(frame, face_landmarks, width, height, mode, strength):
 class BeautyCamera:
     capture_size = (640, 480)
     target_fps = None
+    segmentation_model_path = None
 
     def __init__(self, root):
         self.root = root
@@ -501,7 +502,7 @@ class BeautyCamera:
         self.makeup_mode = tk.StringVar(value="Natural")
 
         # MediaPipe 얼굴 랜드마크 검출기를 생성합니다.
-        self.segmenter = create_skin_segmenter()
+        self.segmenter = create_skin_segmenter(self.segmentation_model_path)
         try:
             self.face_landmarker = create_face_landmarker()
         except Exception:

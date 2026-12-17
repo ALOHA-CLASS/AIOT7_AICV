@@ -4,9 +4,9 @@ from mediapipe_tasks_helper import create_face_landmarker
 import numpy as np
 
 # 테스트할 부위: "eye", "nose", "mouth", "brow"
-TARGET_FEATURE = "eye"
+TARGET_FEATURE = "brow"
 # 1.0은 원본, 1보다 크면 확대, 1보다 작으면 축소
-FEATURE_SCALE = 1.18
+FEATURE_SCALE = 1.2
 
 FEATURES = {
     "eye": [

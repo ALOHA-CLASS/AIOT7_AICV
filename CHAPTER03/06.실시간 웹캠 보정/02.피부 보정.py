@@ -46,6 +46,7 @@ try:
 
                 # 얼굴 영역 마스크를 생성합니다.
                 mask = np.zeros((height, width), dtype=np.uint8)
+                # fillPoly로 얼굴 윤곽 안쪽을 흰색(255)으로 채웁니다.
                 cv2.fillPoly(mask, [points], 255)
                 mask = cv2.GaussianBlur(mask, (21, 21), 0)
 
@@ -54,6 +55,10 @@ try:
 
                 # 원본과 필터 결과를 강도에 따라 혼합합니다.
                 strength = np.clip(SKIN_STRENGTH / 100.0, 0, 1) * 0.8
+
+                # 원본과 필터 결과를 strength 비율로 혼합합니다.
+                # addWeighted(원본, 1 - strength, 필터 결과, strength, 0)
+                # -> 두 영상을 혼합합니다.
                 blended = cv2.addWeighted(
                     frame, 1 - strength, filtered, strength, 0
                 )
