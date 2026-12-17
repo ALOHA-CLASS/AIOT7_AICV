@@ -1,4 +1,4 @@
-mediapipe==0.10.30
+mediapipe==0.10.31
 numpy<2
 opencv-python
 opencv-contrib-python<4.12
