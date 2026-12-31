@@ -53,11 +53,36 @@ def prepare_dataset():
     print("데이터셋 폴더:", DATASET_DIR.resolve())
 
 
-def register_class(class_name):
+def register_class(class_name, class_id=None):
     with CONFIG_PATH.open("r", encoding="utf-8") as file:
         config = yaml.safe_load(file) or {}
 
-    names = {int(key): value for key, value in config.get("names", {}).items()}
+    raw_names = config.get("names", {})
+    if isinstance(raw_names, list):
+        names = dict(enumerate(raw_names))
+    elif isinstance(raw_names, dict):
+        names = {int(key): value for key, value in raw_names.items()}
+    else:
+        raise ValueError("클래스 목록이 올바르지 않습니다.")
+    if set(names) != set(range(len(names))):
+        raise ValueError("클래스 ID는 0부터 연속되어야 합니다.")
+    if class_id is not None:
+        if class_id in names:
+            if class_name and names[class_id] != class_name:
+                raise ValueError(f"ID {class_id}는 이미 '{names[class_id]}' 클래스에 사용 중입니다.")
+            return class_id
+        if class_id != len(names):
+            raise ValueError(f"새 클래스 ID는 {len(names)}이어야 합니다.")
+        if not class_name:
+            raise ValueError("새 클래스의 이름을 입력하세요.")
+        if class_name in names.values():
+            raise ValueError("이미 등록된 클래스 이름입니다. 기존 ID를 사용하세요.")
+        names[class_id] = class_name
+        config["names"] = dict(sorted(names.items()))
+        with CONFIG_PATH.open("w", encoding="utf-8") as file:
+            yaml.safe_dump(config, file, allow_unicode=True, sort_keys=False)
+        return class_id
+
     for class_id, name in names.items():
         if name == class_name:
             return class_id
@@ -255,8 +280,24 @@ def main():
         return
     print(f"가로 또는 세로가 {min_size}px 이하인 이미지는 제외합니다.")
 
-    class_name = input("등록할 클래스 이름 (Enter: 검색 키워드): ").strip() or keyword
-    class_id = register_class(class_name)
+    with CONFIG_PATH.open("r", encoding="utf-8") as file:
+        config = yaml.safe_load(file) or {}
+    existing_names = config.get("names", {})
+    existing_names = dict(enumerate(existing_names)) if isinstance(existing_names, list) else existing_names
+    print("\n등록된 클래스:", ", ".join(f"{key}: {value}" for key, value in existing_names.items()) or "없음")
+    class_id_text = input("클래스 ID (Enter: 이름으로 자동 등록/선택): ").strip()
+    try:
+        if class_id_text:
+            class_id = int(class_id_text)
+            existing_name = existing_names.get(class_id, existing_names.get(str(class_id)))
+            class_name = existing_name or input("새 클래스 이름 (Enter: 검색 키워드): ").strip() or keyword
+            class_id = register_class(class_name, class_id)
+        else:
+            class_name = input("등록할 클래스 이름 (Enter: 검색 키워드): ").strip() or keyword
+            class_id = register_class(class_name)
+    except ValueError as error:
+        print(f"클래스 설정 오류: {error}")
+        return
     print(f"등록된 클래스: {class_name} (ID: {class_id})")
 
     driver = create_driver()

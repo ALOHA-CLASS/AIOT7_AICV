@@ -349,7 +349,7 @@ class LabelingApp:
         self.augment_count = ttk.Entry(augment_row, width=6)
         self.augment_count.insert(0, "1")
         self.augment_count.pack(side="left")
-        ttk.Button(augment_row, text="증강 생성", command=self.augment).pack(side="left", padx=5)
+        ttk.Button(augment_row, text="증강 생성 (Ctrl+G)", command=self.augment).pack(side="left", padx=5)
         self.augment_status = ttk.Label(augment_row, text="train의 라벨 있는 원본만 사용")
         self.augment_status.pack(side="left", padx=5)
 
@@ -367,20 +367,37 @@ class LabelingApp:
         side = ttk.Frame(content, padding=(8, 0))
         side.pack(side="left", fill="y")
         ttk.Label(side, text="박스 목록").pack(anchor="w")
-        self.box_list = tk.Listbox(side, width=28, height=15, exportselection=False)
+        self.box_list = tk.Listbox(side, width=28, height=15, exportselection=False, selectmode=tk.EXTENDED)
         self.box_list.pack(fill="y", expand=True)
-        ttk.Button(side, text="선택 박스 삭제", command=self.delete_box).pack(fill="x", pady=4)
-        ttk.Button(side, text="전체 삭제", command=self.delete_all_boxes).pack(fill="x", pady=4)
-        ttk.Button(side, text="현재 이미지 자동 제안", command=self.add_suggestions).pack(fill="x")
+        ttk.Button(side, text="선택 박스 삭제 (Ctrl+D)", command=self.delete_box).pack(fill="x", pady=4)
+        ttk.Button(side, text="전체 삭제 (Ctrl+Shift+D)", command=self.delete_all_boxes).pack(fill="x", pady=4)
+        ttk.Button(side, text="현재 이미지 자동 제안 (Ctrl+R)", command=self.add_suggestions).pack(fill="x")
 
         buttons = ttk.Frame(root, padding=8)
         buttons.pack(fill="x")
-        ttk.Button(buttons, text="이전", command=self.previous).pack(side="left")
-        ttk.Button(buttons, text="건너뛰기", command=self.skip).pack(side="left", padx=5)
-        ttk.Button(buttons, text="저장", command=self.save).pack(side="left")
-        ttk.Button(buttons, text="저장 후 다음", command=self.save_next).pack(side="left", padx=5)
-        ttk.Button(buttons, text="종료", command=self.close).pack(side="right")
-        ttk.Label(root, text="빈 라벨 저장은 객체가 없는 이미지에만 사용하세요.", padding=(8, 0, 8, 8)).pack(anchor="w")
+        ttk.Button(buttons, text="이전 (Alt+←)", command=self.previous).pack(side="left")
+        ttk.Button(buttons, text="건너뛰기 (Alt+→)", command=self.skip).pack(side="left", padx=5)
+        ttk.Button(buttons, text="저장 (Ctrl+S)", command=self.save).pack(side="left")
+        ttk.Button(buttons, text="저장 후 다음 (Space)", command=self.save_next).pack(side="left", padx=5)
+        ttk.Button(buttons, text="종료 (Ctrl+Q)", command=self.close).pack(side="right")
+        ttk.Label(root, text="박스 목록: Ctrl/Shift 다중 선택, Ctrl+A 전체 선택. 빈 라벨은 객체가 없을 때만 저장하세요.",
+                  padding=(8, 0, 8, 8)).pack(anchor="w")
+
+        shortcuts = {
+            "<space>": self.save_next,
+            "<Control-s>": self.save,
+            "<Control-d>": self.delete_box,
+            "<Control-Shift-D>": self.delete_all_boxes,
+            "<Control-r>": self.add_suggestions,
+            "<Control-g>": self.augment,
+            "<Control-q>": self.close,
+            "<Alt-Left>": self.previous,
+            "<Alt-Right>": self.skip,
+        }
+        for sequence, command in shortcuts.items():
+            root.bind_class("LabelShortcuts", sequence, lambda event, action=command: self.shortcut(event, action))
+        root.bind_class("LabelShortcuts", "<Control-a>", self.select_all_boxes)
+        self.install_shortcuts(root)
 
         first_unlabeled = next(
             (i for i in range(len(images)) if not self.label_path(i).exists()), 0
@@ -392,6 +409,23 @@ class LabelingApp:
     def label_path(self, index):
         split, image_path = self.images[index]
         return self.dataset_dir / "labels" / split / f"{image_path.stem}.txt"
+
+    def install_shortcuts(self, widget):
+        tags = widget.bindtags()
+        widget.bindtags(("LabelShortcuts",) + tags)
+        for child in widget.winfo_children():
+            self.install_shortcuts(child)
+
+    def shortcut(self, event, action):
+        if event.keysym == "space" and isinstance(event.widget, (tk.Entry, ttk.Entry, tk.Text, ttk.Combobox)):
+            return
+        action()
+        return "break"
+
+    def select_all_boxes(self, event):
+        if event.widget is self.box_list:
+            self.box_list.selection_set(0, tk.END)
+            return "break"
 
     def show_image(self, index):
         split, image_path = self.images[index]
@@ -500,10 +534,11 @@ class LabelingApp:
     def delete_box(self):
         selected = self.box_list.curselection()
         if selected:
-            index = selected[0]
-            del self.boxes[index]
+            selected = set(selected)
+            self.boxes = [box for index, box in enumerate(self.boxes) if index not in selected]
             self.suggested_indices = {
-                item - 1 if item > index else item for item in self.suggested_indices if item != index
+                item - sum(index < item for index in selected)
+                for item in self.suggested_indices if item not in selected
             }
             self.dirty = True
             self.redraw()
